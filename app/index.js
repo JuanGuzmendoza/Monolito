@@ -1,22 +1,29 @@
+import express from 'express';
+import dotenv from 'dotenv';
 import sequelize from './config/db.js';
-import User from './models/User.js';
+import customerRoutes from './routes/customerRoutes.js';
+import uploadCsv from './routes/uploadCsv.js';
+import cors from 'cors';
+import transactionRoutes from './routes/transactions.js';
 
-(async () => {
-  try {
-    await sequelize.authenticate();
-    console.log('Conexión exitosa.');
+dotenv.config();
+const app = express();
+app.use(cors());
+app.use(express.json());
 
-    // Crea las tablas si no existen
-    await sequelize.sync(); 
-    console.log('Modelos sincronizados.');
+// Aquí montas tu CRUD
+app.use('/transactions', transactionRoutes);
+app.use('/customers', customerRoutes);
+app.use('/csv', uploadCsv);
 
-    // Ejemplo: insertar un usuario
-    const newUser = await User.create({ username: 'Juan', email: 'juan@example.com' });
-    console.log('Usuario creado:', newUser.toJSON());
+const PORT = process.env.PORT || 3000;
 
-  } catch (error) {
-    console.error('Error al conectar:', error);
-  } finally {
-    await sequelize.close();
-  }
-})();
+
+sequelize.sync({ force: false })
+  .then(() => {
+    console.log('DB sincronizada');
+    app.listen(PORT, () => {
+      console.log(`Servidor corriendo en http://localhost:${PORT}`);
+    });
+  })
+  .catch(err => console.error(err));
